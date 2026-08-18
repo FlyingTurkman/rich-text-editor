@@ -1,0 +1,39 @@
+{
+  "name": "root",
+  "private": true,
+  "description": "Headless, unstyled rich text editor for React.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "packageManager": "npm@11.5.2",
+  "scripts": {
+    "build": "turbo run build --filter=*",
+    "build:lib": "turbo run build --filter=rich-text-editor...",
+    "build:website": "turbo run build --filter=website...",
+    "clean": "turbo run clean",
+    "dev": "turbo run dev --filter=*",
+    "dev:website": "turbo run dev --filter=website...",
+    "type-check": "turbo run type-check",
+    "lint:lib": "turbo run lint --filter=rich-text-editor",
+    "format": "prettier --write ."
+  },
+  "prettier": {
+    "tabWidth": 2,
+    "printWidth": 80,
+    "useTabs": false,
+    "semi": false,
+    "singleQuote": true,
+    "trailingComma": "all",
+    "arrowParens": "avoid",
+    "endOfLine": "lf"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "prettier": "^3.3.3",
+    "rimraf": "^6.0.1",
+    "tsup": "^8.3.5",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2"
+  }
+}

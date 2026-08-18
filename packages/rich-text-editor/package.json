@@ -1,0 +1,47 @@
+{
+  "name": "rich-text-editor",
+  "version": "0.1.0",
+  "description": "Headless, unstyled rich text editor for React.",
+  "license": "MIT",
+  "keywords": [
+    "react",
+    "rich-text",
+    "editor",
+    "wysiwyg",
+    "headless"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "module": "./dist/index.mjs",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js",
+      "default": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "build": "tsup --dts --minify",
+    "clean": "rimraf dist",
+    "dev": "tsup --watch --dts"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "react": "^19",
+    "react-dom": "^19",
+    "typescript": "^5.7.2"
+  },
+  "peerDependencies": {
+    "react": "^18.0 || ^19.0",
+    "react-dom": "^18.0 || ^19.0"
+  }
+}

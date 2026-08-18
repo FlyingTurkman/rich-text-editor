@@ -1,0 +1,95 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "rte",
+  "homepage": "https://rich-text-editor.example.com",
+  "items": [
+    {
+      "name": "rte",
+      "type": "registry:component",
+      "title": "RTE",
+      "description": "Headless, shadcn-native rich text editor. Stores its document as JSON and outputs HTML, JSON, or plain text on demand.",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "select",
+        "separator",
+        "toggle",
+        "toggle-group",
+        "popover",
+        "input"
+      ],
+      "files": [
+        {
+          "path": "registry/rte/rte.tsx",
+          "type": "registry:component",
+          "target": "@components/rte/rte.tsx"
+        },
+        {
+          "path": "registry/rte/rte-header.tsx",
+          "type": "registry:component",
+          "target": "@components/rte/rte-header.tsx"
+        },
+        {
+          "path": "registry/rte/rte-footer.tsx",
+          "type": "registry:component",
+          "target": "@components/rte/rte-footer.tsx"
+        },
+        {
+          "path": "registry/rte/rte-separator.tsx",
+          "type": "registry:component",
+          "target": "@components/rte/rte-separator.tsx"
+        },
+        {
+          "path": "registry/rte/rte-content.tsx",
+          "type": "registry:component",
+          "target": "@components/rte/rte-content.tsx"
+        },
+        {
+          "path": "registry/rte/rte-font-select.tsx",
+          "type": "registry:component",
+          "target": "@components/rte/rte-font-select.tsx"
+        },
+        {
+          "path": "registry/rte/rte-font-size-select.tsx",
+          "type": "registry:component",
+          "target": "@components/rte/rte-font-size-select.tsx"
+        },
+        {
+          "path": "registry/rte/rte-color-select.tsx",
+          "type": "registry:component",
+          "target": "@components/rte/rte-color-select.tsx"
+        },
+        {
+          "path": "registry/rte/rte-marker-select.tsx",
+          "type": "registry:component",
+          "target": "@components/rte/rte-marker-select.tsx"
+        },
+        {
+          "path": "registry/rte/rte-format-toggle.tsx",
+          "type": "registry:component",
+          "target": "@components/rte/rte-format-toggle.tsx"
+        },
+        {
+          "path": "registry/rte/rte-list-toggle.tsx",
+          "type": "registry:component",
+          "target": "@components/rte/rte-list-toggle.tsx"
+        },
+        {
+          "path": "registry/rte/use-rte.ts",
+          "type": "registry:hook",
+          "target": "@components/rte/use-rte.ts"
+        },
+        {
+          "path": "registry/rte/rte-engine.ts",
+          "type": "registry:lib",
+          "target": "@components/rte/rte-engine.ts"
+        },
+        {
+          "path": "registry/rte/index.ts",
+          "type": "registry:component",
+          "target": "@components/rte/index.ts"
+        }
+      ]
+    }
+  ]
+}
