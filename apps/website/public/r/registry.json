@@ -75,6 +75,11 @@
           "target": "@components/rte/rte-list-toggle.tsx"
         },
         {
+          "path": "registry/rte/rte-align-toggle.tsx",
+          "type": "registry:component",
+          "target": "@components/rte/rte-align-toggle.tsx"
+        },
+        {
           "path": "registry/rte/use-rte.ts",
           "type": "registry:hook",
           "target": "@components/rte/use-rte.ts"

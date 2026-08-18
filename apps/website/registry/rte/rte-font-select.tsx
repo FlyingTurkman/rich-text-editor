@@ -1,6 +1,7 @@
 "use client"
 
 import type { ComponentProps } from "react"
+import { Type } from "lucide-react"
 import {
   Select,
   SelectContent,
@@ -31,6 +32,7 @@ function RTEFontSelect({ options = RTE_FONT_OPTIONS, ...props }: RTEFontSelectPr
   return (
     <Select value={activeFontFamily} onValueChange={applyFontFamily} {...props}>
       <SelectTrigger data-slot="rte-font-select" size="sm" className="w-40">
+        <Type className="size-4 text-muted-foreground" />
         <SelectValue placeholder="Font" />
       </SelectTrigger>
       <SelectContent>

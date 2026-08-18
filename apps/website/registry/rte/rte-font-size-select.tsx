@@ -1,6 +1,7 @@
 "use client"
 
 import type { ComponentProps } from "react"
+import { ALargeSmall } from "lucide-react"
 import {
   Select,
   SelectContent,
@@ -34,6 +35,7 @@ function RTEFontSizeSelect({
   return (
     <Select value={activeFontSize} onValueChange={applyFontSize} {...props}>
       <SelectTrigger data-slot="rte-font-size-select" size="sm" className="w-28">
+        <ALargeSmall className="size-4 text-muted-foreground" />
         <SelectValue placeholder="Size" />
       </SelectTrigger>
       <SelectContent>

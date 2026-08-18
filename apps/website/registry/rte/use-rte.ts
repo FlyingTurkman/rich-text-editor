@@ -1,13 +1,22 @@
 "use client"
 
 import { createContext, useContext } from "react"
-import type { RTEDocument, RTELineListType, RTESelectionRange } from "./rte-engine"
+import type {
+  RTEDocument,
+  RTELineListType,
+  RTERunStyle,
+  RTESelectionRange,
+  RTETextAlign,
+} from "./rte-engine"
 
 export type RTEContextValue = {
   document: RTEDocument
   setDocument: (document: RTEDocument) => void
   selection: RTESelectionRange | null
   setSelection: (selection: RTESelectionRange | null) => void
+  pendingStyle: RTERunStyle | null
+  pendingStyleAnchor: number | null
+  setPendingStyleAnchor: (offset: number | null) => void
   activeFontFamily: string
   activeFontSize: string
   activeColor: string
@@ -20,6 +29,8 @@ export type RTEContextValue = {
   applyFormat: (format: string[]) => void
   activeListType: RTELineListType
   setListType: (type: RTELineListType) => void
+  activeAlign: RTETextAlign
+  setAlign: (align: RTETextAlign) => void
 }
 
 export const RTEContext = createContext<RTEContextValue | null>(null)

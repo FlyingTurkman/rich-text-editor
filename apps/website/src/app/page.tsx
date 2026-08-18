@@ -10,6 +10,7 @@ import {
   RTEMarkerSelect,
   RTEFormatToggle,
   RTEListToggle,
+  RTEAlignToggle,
 } from "../../registry/rte"
 
 export default function Home() {
@@ -32,6 +33,8 @@ export default function Home() {
             <RTEFormatToggle />
             <RTESeparator />
             <RTEListToggle />
+            <RTESeparator />
+            <RTEAlignToggle />
           </RTEHeader>
           <RTEContent placeholder="Start typing..." />
           <RTEFooter>Ready</RTEFooter>

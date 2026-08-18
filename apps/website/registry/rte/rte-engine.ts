@@ -10,6 +10,10 @@ export type RTERun = {
 
 export type RTEDocument = RTERun[]
 
+export type RTERunStyle = Pick<RTERun, "fontFamily" | "fontSize" | "color" | "markerColor" | "format">
+
+export type RTETextAlign = "left" | "center" | "right" | "justify"
+
 export type RTESelectionRange = {
   start: number
   end: number
@@ -145,7 +149,7 @@ export function applyStyleToRange(
   runs: RTEDocument,
   rangeStart: number,
   rangeEnd: number,
-  patch: { fontFamily?: string; fontSize?: string; color?: string; markerColor?: string; format?: string[] },
+  patch: Partial<RTERunStyle>,
 ): RTEDocument {
   let start = rangeStart
   let end = rangeEnd

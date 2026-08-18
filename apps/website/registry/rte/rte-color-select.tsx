@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ComponentProps, type KeyboardEvent } from "react"
+import { useMemo, useState, type ComponentProps, type KeyboardEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -11,26 +11,28 @@ import {
 import { cn } from "@/lib/utils"
 import { useRTE } from "./use-rte"
 
-const RTE_COLOR_OPTIONS = [
-  { label: "Default", value: "inherit" },
-  { label: "Black", value: "#000000" },
-  { label: "Gray", value: "#6b7280" },
-  { label: "Red", value: "#ef4444" },
-  { label: "Orange", value: "#f97316" },
-  { label: "Yellow", value: "#eab308" },
-  { label: "Green", value: "#22c55e" },
-  { label: "Blue", value: "#3b82f6" },
-  { label: "Purple", value: "#a855f7" },
-  { label: "Pink", value: "#ec4899" },
-]
+function cssColorToHex(value: string): string {
+  if (typeof document === "undefined") return "#000000"
 
-export type RTEColorSelectProps = ComponentProps<typeof PopoverContent> & {
-  options?: typeof RTE_COLOR_OPTIONS
+  const probe = document.createElement("div")
+  probe.style.color = value
+  document.body.appendChild(probe)
+  const computed = getComputedStyle(probe).color
+  document.body.removeChild(probe)
+
+  const match = computed.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+  if (!match) return "#000000"
+
+  const [, r, g, b] = match
+  return `#${[r, g, b].map(n => Number(n).toString(16).padStart(2, "0")).join("")}`
 }
 
-function RTEColorSelect({ options = RTE_COLOR_OPTIONS, className, ...props }: RTEColorSelectProps) {
+export type RTEColorSelectProps = ComponentProps<typeof PopoverContent>
+
+function RTEColorSelect({ className, ...props }: RTEColorSelectProps) {
   const { activeColor, applyColor } = useRTE()
   const [customColor, setCustomColor] = useState("")
+  const hexColor = useMemo(() => cssColorToHex(activeColor), [activeColor])
 
   const applyCustomColor = () => {
     const value = customColor.trim()
@@ -59,28 +61,18 @@ function RTEColorSelect({ options = RTE_COLOR_OPTIONS, className, ...props }: RT
           <span
             aria-hidden
             className="size-4 rounded-full border border-border"
-            style={{ backgroundColor: activeColor === "inherit" ? "currentColor" : activeColor }}
+            style={{ backgroundColor: hexColor }}
           />
         </Button>
       </PopoverTrigger>
       <PopoverContent className={cn("w-56", className)} {...props}>
-        <div className="grid grid-cols-5 gap-2">
-          {options.map(option => (
-            <button
-              key={option.value}
-              type="button"
-              aria-label={option.label}
-              onClick={() => applyColor(option.value)}
-              className={cn(
-                "size-8 rounded-md border border-border",
-                activeColor === option.value && "ring-2 ring-ring ring-offset-2 ring-offset-background",
-              )}
-              style={{
-                backgroundColor: option.value === "inherit" ? "transparent" : option.value,
-              }}
-            />
-          ))}
-        </div>
+        <input
+          type="color"
+          aria-label="Pick a text color"
+          value={hexColor}
+          onChange={event => applyColor(event.target.value)}
+          className="h-32 w-full cursor-pointer rounded-md border border-border p-1"
+        />
         <div className="mt-3 flex items-center gap-2">
           <Input
             value={customColor}

@@ -11,6 +11,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useRTE } from "./use-rte"
 import {
+  applyStyleToRange,
   getGlobalSelectionOffsets,
   getOffsetFromPoint,
   insertLineBreak,
@@ -46,8 +47,17 @@ export type RTEContentProps = Omit<ComponentProps<"div">, "onChange"> & {
   placeholder?: string
 }
 
-function RTEContent({ className, placeholder, ...props }: RTEContentProps) {
-  const { document: doc, setDocument, selection, setSelection } = useRTE()
+function RTEContent({ className, placeholder, style, ...props }: RTEContentProps) {
+  const {
+    document: doc,
+    setDocument,
+    selection,
+    setSelection,
+    pendingStyle,
+    pendingStyleAnchor,
+    setPendingStyleAnchor,
+    activeAlign,
+  } = useRTE()
   const ref = useRef<HTMLDivElement>(null)
   const pointerDownRef = useRef<{ x: number; y: number } | null>(null)
 
@@ -80,6 +90,10 @@ function RTEContent({ className, placeholder, ...props }: RTEContentProps) {
           const text = nativeEvent.data ?? ""
           next = spliceText(doc, offsets.start, offsets.end - offsets.start, text)
           caretOffset = offsets.start + text.length
+          if (pendingStyle && pendingStyleAnchor === offsets.start && text) {
+            next = applyStyleToRange(next, offsets.start, caretOffset, pendingStyle)
+            setPendingStyleAnchor(caretOffset)
+          }
           break
         }
         case "insertParagraph":
@@ -124,7 +138,7 @@ function RTEContent({ className, placeholder, ...props }: RTEContentProps) {
 
     container.addEventListener("beforeinput", handleBeforeInput)
     return () => container.removeEventListener("beforeinput", handleBeforeInput)
-  }, [doc, setDocument, setSelection])
+  }, [doc, setDocument, setSelection, pendingStyle, pendingStyleAnchor, setPendingStyleAnchor])
 
   const handleSelect = () => {
     const container = ref.current
@@ -170,6 +184,7 @@ function RTEContent({ className, placeholder, ...props }: RTEContentProps) {
       onMouseUp={handleMouseUp}
       onKeyUp={handleSelect}
       data-placeholder={placeholder}
+      style={{ textAlign: activeAlign, ...style }}
       className={cn(
         "min-h-32 whitespace-pre-wrap rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)]",
         className,

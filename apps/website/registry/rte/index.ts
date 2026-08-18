@@ -9,5 +9,11 @@ export { RTEColorSelect, type RTEColorSelectProps } from "./rte-color-select"
 export { RTEMarkerSelect, type RTEMarkerSelectProps } from "./rte-marker-select"
 export { RTEFormatToggle, type RTEFormatToggleProps } from "./rte-format-toggle"
 export { RTEListToggle, type RTEListToggleProps } from "./rte-list-toggle"
+export { RTEAlignToggle, type RTEAlignToggleProps } from "./rte-align-toggle"
 export { useRTE } from "./use-rte"
-export { type RTEDocument, type RTERun, type RTELineListType } from "./rte-engine"
+export {
+  type RTEDocument,
+  type RTERun,
+  type RTELineListType,
+  type RTETextAlign,
+} from "./rte-engine"

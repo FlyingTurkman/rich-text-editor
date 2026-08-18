@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ComponentProps, type KeyboardEvent } from "react"
+import { useMemo, useState, type ComponentProps, type KeyboardEvent } from "react"
 import { Highlighter } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,23 +12,31 @@ import {
 import { cn } from "@/lib/utils"
 import { useRTE } from "./use-rte"
 
-const RTE_MARKER_OPTIONS = [
-  { label: "None", value: "transparent" },
-  { label: "Yellow", value: "#fef08a" },
-  { label: "Green", value: "#bbf7d0" },
-  { label: "Blue", value: "#bfdbfe" },
-  { label: "Pink", value: "#fbcfe8" },
-  { label: "Orange", value: "#fed7aa" },
-  { label: "Purple", value: "#e9d5ff" },
-]
+function cssColorToHex(value: string): string {
+  if (typeof document === "undefined") return "#ffff00"
 
-export type RTEMarkerSelectProps = ComponentProps<typeof PopoverContent> & {
-  options?: typeof RTE_MARKER_OPTIONS
+  const probe = document.createElement("div")
+  probe.style.color = value
+  document.body.appendChild(probe)
+  const computed = getComputedStyle(probe).color
+  document.body.removeChild(probe)
+
+  const match = computed.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+  if (!match) return "#ffff00"
+
+  const [, r, g, b] = match
+  return `#${[r, g, b].map(n => Number(n).toString(16).padStart(2, "0")).join("")}`
 }
 
-function RTEMarkerSelect({ options = RTE_MARKER_OPTIONS, className, ...props }: RTEMarkerSelectProps) {
+export type RTEMarkerSelectProps = ComponentProps<typeof PopoverContent>
+
+function RTEMarkerSelect({ className, ...props }: RTEMarkerSelectProps) {
   const { activeMarkerColor, applyMarkerColor } = useRTE()
   const [customColor, setCustomColor] = useState("")
+  const hexColor = useMemo(
+    () => cssColorToHex(activeMarkerColor === "transparent" ? "#ffff00" : activeMarkerColor),
+    [activeMarkerColor],
+  )
 
   const applyCustomColor = () => {
     const value = customColor.trim()
@@ -63,24 +71,13 @@ function RTEMarkerSelect({ options = RTE_MARKER_OPTIONS, className, ...props }: 
         </Button>
       </PopoverTrigger>
       <PopoverContent className={cn("w-56", className)} {...props}>
-        <div className="grid grid-cols-5 gap-2">
-          {options.map(option => (
-            <button
-              key={option.value}
-              type="button"
-              aria-label={option.label}
-              onClick={() => applyMarkerColor(option.value)}
-              className={cn(
-                "size-8 rounded-md border border-border bg-[repeating-conic-gradient(#e5e7eb_0%_25%,transparent_0%_50%)] bg-[length:8px_8px]",
-                activeMarkerColor === option.value &&
-                  "ring-2 ring-ring ring-offset-2 ring-offset-background",
-              )}
-              style={{
-                backgroundColor: option.value === "transparent" ? undefined : option.value,
-              }}
-            />
-          ))}
-        </div>
+        <input
+          type="color"
+          aria-label="Pick a marker color"
+          value={hexColor}
+          onChange={event => applyMarkerColor(event.target.value)}
+          className="h-32 w-full cursor-pointer rounded-md border border-border p-1"
+        />
         <div className="mt-3 flex items-center gap-2">
           <Input
             value={customColor}
@@ -93,6 +90,15 @@ function RTEMarkerSelect({ options = RTE_MARKER_OPTIONS, className, ...props }: 
             Apply
           </Button>
         </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="mt-2 w-full"
+          onClick={() => applyMarkerColor("transparent")}
+        >
+          Clear highlight
+        </Button>
       </PopoverContent>
     </Popover>
   )

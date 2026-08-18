@@ -11,7 +11,9 @@ import {
   setLineListType,
   type RTEDocument,
   type RTELineListType,
+  type RTERunStyle,
   type RTESelectionRange,
+  type RTETextAlign,
 } from "./rte-engine"
 
 export type RTEProps = Omit<ComponentProps<"div">, "defaultValue"> & {
@@ -33,6 +35,9 @@ function RTE({
     () => defaultValue ?? createEmptyDocument(id),
   )
   const [selection, setSelection] = useState<RTESelectionRange | null>(null)
+  const [pendingStyle, setPendingStyle] = useState<RTERunStyle | null>(null)
+  const [pendingStyleAnchor, setPendingStyleAnchor] = useState<number | null>(null)
+  const [align, setAlign] = useState<RTETextAlign>("left")
 
   const document = value ?? uncontrolledDocument
 
@@ -44,56 +49,56 @@ function RTE({
     [onValueChange],
   )
 
+  const baseActiveStyle = useMemo(
+    () => getActiveStyle(document, selection?.start ?? 0, selection?.end ?? 0),
+    [document, selection],
+  )
+
+  const isPendingStyleActive =
+    pendingStyle !== null &&
+    selection !== null &&
+    selection.start === selection.end &&
+    selection.start === pendingStyleAnchor
+
   const {
     fontFamily: activeFontFamily,
     fontSize: activeFontSize,
     color: activeColor,
     markerColor: activeMarkerColor,
     format: activeFormat,
-  } = useMemo(
-    () => getActiveStyle(document, selection?.start ?? 0, selection?.end ?? 0),
-    [document, selection],
+  } = isPendingStyleActive ? (pendingStyle as RTERunStyle) : baseActiveStyle
+
+  const applyPatch = useCallback(
+    (patch: Partial<RTERunStyle>) => {
+      const range = selection ?? { start: 0, end: 0 }
+
+      if (range.start === range.end) {
+        const base = isPendingStyleActive ? (pendingStyle as RTERunStyle) : baseActiveStyle
+        setPendingStyle({ ...base, ...patch })
+        setPendingStyleAnchor(range.start)
+        return
+      }
+
+      setDocument(applyStyleToRange(document, range.start, range.end, patch))
+    },
+    [document, selection, setDocument, isPendingStyleActive, pendingStyle, baseActiveStyle],
   )
 
   const applyFontFamily = useCallback(
-    (fontFamily: string) => {
-      const range = selection ?? { start: 0, end: 0 }
-      setDocument(applyStyleToRange(document, range.start, range.end, { fontFamily }))
-    },
-    [document, selection, setDocument],
+    (fontFamily: string) => applyPatch({ fontFamily }),
+    [applyPatch],
   )
 
-  const applyFontSize = useCallback(
-    (fontSize: string) => {
-      const range = selection ?? { start: 0, end: 0 }
-      setDocument(applyStyleToRange(document, range.start, range.end, { fontSize }))
-    },
-    [document, selection, setDocument],
-  )
+  const applyFontSize = useCallback((fontSize: string) => applyPatch({ fontSize }), [applyPatch])
 
-  const applyColor = useCallback(
-    (color: string) => {
-      const range = selection ?? { start: 0, end: 0 }
-      setDocument(applyStyleToRange(document, range.start, range.end, { color }))
-    },
-    [document, selection, setDocument],
-  )
+  const applyColor = useCallback((color: string) => applyPatch({ color }), [applyPatch])
 
   const applyMarkerColor = useCallback(
-    (markerColor: string) => {
-      const range = selection ?? { start: 0, end: 0 }
-      setDocument(applyStyleToRange(document, range.start, range.end, { markerColor }))
-    },
-    [document, selection, setDocument],
+    (markerColor: string) => applyPatch({ markerColor }),
+    [applyPatch],
   )
 
-  const applyFormat = useCallback(
-    (format: string[]) => {
-      const range = selection ?? { start: 0, end: 0 }
-      setDocument(applyStyleToRange(document, range.start, range.end, { format }))
-    },
-    [document, selection, setDocument],
-  )
+  const applyFormat = useCallback((format: string[]) => applyPatch({ format }), [applyPatch])
 
   const activeListType = useMemo(
     () => getLineListType(document, selection?.start ?? 0),
@@ -116,6 +121,9 @@ function RTE({
       setDocument,
       selection,
       setSelection,
+      pendingStyle: isPendingStyleActive ? pendingStyle : null,
+      pendingStyleAnchor,
+      setPendingStyleAnchor,
       activeFontFamily,
       activeFontSize,
       activeColor,
@@ -128,11 +136,16 @@ function RTE({
       applyFormat,
       activeListType,
       setListType,
+      activeAlign: align,
+      setAlign,
     }),
     [
       document,
       setDocument,
       selection,
+      isPendingStyleActive,
+      pendingStyle,
+      pendingStyleAnchor,
       activeFontFamily,
       activeFontSize,
       activeColor,
@@ -145,6 +158,7 @@ function RTE({
       applyFormat,
       activeListType,
       setListType,
+      align,
     ],
   )
 
