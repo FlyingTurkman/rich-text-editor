@@ -6,6 +6,7 @@ import {
   useRef,
   type ComponentProps,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react"
 import { cn } from "@/lib/utils"
@@ -57,6 +58,9 @@ function RTEContent({ className, placeholder, style, ...props }: RTEContentProps
     pendingStyleAnchor,
     setPendingStyleAnchor,
     activeAlign,
+    undo,
+    redo,
+    maxLength,
   } = useRTE()
   const ref = useRef<HTMLDivElement>(null)
   const pointerDownRef = useRef<{ x: number; y: number } | null>(null)
@@ -87,8 +91,14 @@ function RTEContent({ className, placeholder, style, ...props }: RTEContentProps
         case "insertReplacementText":
         case "insertFromPaste": {
           nativeEvent.preventDefault()
-          const text = nativeEvent.data ?? ""
-          next = spliceText(doc, offsets.start, offsets.end - offsets.start, text)
+          let text = nativeEvent.data ?? ""
+          const selectedLength = offsets.end - offsets.start
+          if (maxLength !== undefined) {
+            const available = maxLength - (documentLength(doc) - selectedLength)
+            if (available <= 0 && selectedLength === 0) return
+            text = text.slice(0, Math.max(0, available))
+          }
+          next = spliceText(doc, offsets.start, selectedLength, text)
           caretOffset = offsets.start + text.length
           if (pendingStyle && pendingStyleAnchor === offsets.start && text) {
             next = applyStyleToRange(next, offsets.start, caretOffset, pendingStyle)
@@ -100,6 +110,7 @@ function RTEContent({ className, placeholder, style, ...props }: RTEContentProps
         case "insertLineBreak": {
           nativeEvent.preventDefault()
           const result = insertLineBreak(doc, offsets.start, offsets.end)
+          if (maxLength !== undefined && documentLength(result.document) > maxLength) return
           next = result.document
           caretOffset = result.caretOffset
           break
@@ -127,6 +138,16 @@ function RTEContent({ className, placeholder, style, ...props }: RTEContentProps
           caretOffset = offsets.start
           break
         }
+        case "historyUndo": {
+          nativeEvent.preventDefault()
+          undo()
+          return
+        }
+        case "historyRedo": {
+          nativeEvent.preventDefault()
+          redo()
+          return
+        }
         default:
           nativeEvent.preventDefault()
           return
@@ -138,12 +159,39 @@ function RTEContent({ className, placeholder, style, ...props }: RTEContentProps
 
     container.addEventListener("beforeinput", handleBeforeInput)
     return () => container.removeEventListener("beforeinput", handleBeforeInput)
-  }, [doc, setDocument, setSelection, pendingStyle, pendingStyleAnchor, setPendingStyleAnchor])
+  }, [
+    doc,
+    setDocument,
+    setSelection,
+    pendingStyle,
+    pendingStyleAnchor,
+    setPendingStyleAnchor,
+    undo,
+    redo,
+  ])
 
   const handleSelect = () => {
     const container = ref.current
     if (!container) return
     setSelection(getGlobalSelectionOffsets(container))
+  }
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const isMod = event.ctrlKey || event.metaKey
+    if (!isMod) return
+
+    const key = event.key.toLowerCase()
+
+    if (key === "z" && event.shiftKey) {
+      event.preventDefault()
+      redo()
+    } else if (key === "z") {
+      event.preventDefault()
+      undo()
+    } else if (key === "y") {
+      event.preventDefault()
+      redo()
+    }
   }
 
   const handleMouseDown = (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -182,6 +230,7 @@ function RTEContent({ className, placeholder, style, ...props }: RTEContentProps
       onSelect={handleSelect}
       onMouseDown={handleMouseDown}
       onMouseUp={handleMouseUp}
+      onKeyDown={handleKeyDown}
       onKeyUp={handleSelect}
       data-placeholder={placeholder}
       style={{ textAlign: activeAlign, ...style }}

@@ -353,6 +353,46 @@ export function insertLineBreak(
   }
 }
 
+export function serializeToPlainText(runs: RTEDocument): string {
+  return documentText(runs)
+}
+
+export function serializeToJson(runs: RTEDocument): string {
+  return JSON.stringify(runs, null, 2)
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+}
+
+export function serializeToHtml(runs: RTEDocument): string {
+  return runs
+    .map(run => {
+      if (run.text === "\n") return "<br />"
+
+      let html = escapeHtml(run.text)
+      if (run.format.includes("bold")) html = `<strong>${html}</strong>`
+      if (run.format.includes("italic")) html = `<em>${html}</em>`
+      if (run.format.includes("underline")) html = `<u>${html}</u>`
+      if (run.format.includes("strikethrough")) html = `<s>${html}</s>`
+
+      const styles: string[] = []
+      if (run.fontFamily !== "inherit") styles.push(`font-family: ${run.fontFamily}`)
+      if (run.fontSize !== "inherit") styles.push(`font-size: ${run.fontSize}`)
+      if (run.color !== "inherit") styles.push(`color: ${run.color}`)
+      if (run.markerColor !== "transparent") styles.push(`background-color: ${run.markerColor}`)
+      if (run.format.includes("overline")) styles.push("text-decoration: overline")
+
+      return styles.length > 0 ? `<span style="${styles.join("; ")}">${html}</span>` : html
+    })
+    .join("")
+}
+
 function isBrElement(node: Node): boolean {
   return node.nodeType === Node.ELEMENT_NODE && (node as Element).tagName === "BR"
 }

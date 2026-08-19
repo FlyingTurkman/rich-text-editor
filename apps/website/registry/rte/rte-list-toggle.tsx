@@ -9,9 +9,16 @@ import type { RTELineListType } from "./rte-engine"
 export type RTEListToggleProps = Omit<
   ComponentProps<typeof ToggleGroup>,
   "type" | "value" | "onValueChange" | "defaultValue"
->
+> & {
+  isBulletActive?: boolean
+  isNumberActive?: boolean
+}
 
-function RTEListToggle(props: RTEListToggleProps) {
+function RTEListToggle({
+  isBulletActive = true,
+  isNumberActive = true,
+  ...props
+}: RTEListToggleProps) {
   const { activeListType, setListType } = useRTE()
 
   return (
@@ -22,12 +29,16 @@ function RTEListToggle(props: RTEListToggleProps) {
       data-slot="rte-list-toggle"
       {...props}
     >
-      <ToggleGroupItem value="bullet" aria-label="Bulleted list">
-        <List className="size-4" />
-      </ToggleGroupItem>
-      <ToggleGroupItem value="number" aria-label="Numbered list">
-        <ListOrdered className="size-4" />
-      </ToggleGroupItem>
+      {isBulletActive && (
+        <ToggleGroupItem value="bullet" aria-label="Bulleted list">
+          <List className="size-4" />
+        </ToggleGroupItem>
+      )}
+      {isNumberActive && (
+        <ToggleGroupItem value="number" aria-label="Numbered list">
+          <ListOrdered className="size-4" />
+        </ToggleGroupItem>
+      )}
     </ToggleGroup>
   )
 }

@@ -16,10 +16,28 @@ const RTE_ALIGN_OPTIONS = [
 export type RTEAlignToggleProps = Omit<
   ComponentProps<typeof ToggleGroup>,
   "type" | "value" | "onValueChange" | "defaultValue"
->
+> & {
+  isLeftActive?: boolean
+  isCenterActive?: boolean
+  isRightActive?: boolean
+  isJustifyActive?: boolean
+}
 
-function RTEAlignToggle(props: RTEAlignToggleProps) {
+function RTEAlignToggle({
+  isLeftActive = true,
+  isCenterActive = true,
+  isRightActive = true,
+  isJustifyActive = true,
+  ...props
+}: RTEAlignToggleProps) {
   const { activeAlign, setAlign } = useRTE()
+
+  const visibility: Record<(typeof RTE_ALIGN_OPTIONS)[number]["value"], boolean> = {
+    left: isLeftActive,
+    center: isCenterActive,
+    right: isRightActive,
+    justify: isJustifyActive,
+  }
 
   return (
     <ToggleGroup
@@ -29,11 +47,13 @@ function RTEAlignToggle(props: RTEAlignToggleProps) {
       data-slot="rte-align-toggle"
       {...props}
     >
-      {RTE_ALIGN_OPTIONS.map(({ value, label, icon: Icon }) => (
-        <ToggleGroupItem key={value} value={value} aria-label={label}>
-          <Icon className="size-4" />
-        </ToggleGroupItem>
-      ))}
+      {RTE_ALIGN_OPTIONS.filter(option => visibility[option.value]).map(
+        ({ value, label, icon: Icon }) => (
+          <ToggleGroupItem key={value} value={value} aria-label={label}>
+            <Icon className="size-4" />
+          </ToggleGroupItem>
+        ),
+      )}
     </ToggleGroup>
   )
 }

@@ -31,6 +31,11 @@ export type RTEContextValue = {
   setListType: (type: RTELineListType) => void
   activeAlign: RTETextAlign
   setAlign: (align: RTETextAlign) => void
+  undo: () => void
+  redo: () => void
+  canUndo: boolean
+  canRedo: boolean
+  maxLength: number | undefined
 }
 
 export const RTEContext = createContext<RTEContextValue | null>(null)

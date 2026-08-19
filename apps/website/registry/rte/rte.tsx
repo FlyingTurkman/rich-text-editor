@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useId, useMemo, useState, type ComponentProps } from "react"
+import { useCallback, useId, useMemo, useRef, useState, type ComponentProps } from "react"
 import { cn } from "@/lib/utils"
 import { RTEContext } from "./use-rte"
 import {
@@ -16,10 +16,15 @@ import {
   type RTETextAlign,
 } from "./rte-engine"
 
+const DEFAULT_HISTORY_LIMIT = 100
+const HISTORY_COALESCE_MS = 500
+
 export type RTEProps = Omit<ComponentProps<"div">, "defaultValue"> & {
   defaultValue?: RTEDocument
   value?: RTEDocument
   onValueChange?: (document: RTEDocument) => void
+  historyLimit?: number
+  maxLength?: number
 }
 
 function RTE({
@@ -27,6 +32,8 @@ function RTE({
   defaultValue,
   value,
   onValueChange,
+  historyLimit = DEFAULT_HISTORY_LIMIT,
+  maxLength,
   children,
   ...props
 }: RTEProps) {
@@ -38,16 +45,53 @@ function RTE({
   const [pendingStyle, setPendingStyle] = useState<RTERunStyle | null>(null)
   const [pendingStyleAnchor, setPendingStyleAnchor] = useState<number | null>(null)
   const [align, setAlign] = useState<RTETextAlign>("left")
+  const [past, setPast] = useState<RTEDocument[]>([])
+  const [future, setFuture] = useState<RTEDocument[]>([])
+  const lastPushRef = useRef(0)
+  const isHistoryActionRef = useRef(false)
 
   const document = value ?? uncontrolledDocument
 
   const setDocument = useCallback(
     (next: RTEDocument) => {
+      if (!isHistoryActionRef.current) {
+        const now = Date.now()
+        if (now - lastPushRef.current > HISTORY_COALESCE_MS) {
+          setPast(prev => [...prev, document].slice(-historyLimit))
+        }
+        lastPushRef.current = now
+        setFuture([])
+      }
       setUncontrolledDocument(next)
       onValueChange?.(next)
     },
-    [onValueChange],
+    [document, onValueChange, historyLimit],
   )
+
+  const canUndo = past.length > 0
+  const canRedo = future.length > 0
+
+  const undo = useCallback(() => {
+    if (past.length === 0) return
+    const previous = past[past.length - 1]
+    setPast(prev => prev.slice(0, -1))
+    setFuture(prev => [document, ...prev].slice(0, historyLimit))
+    setSelection(null)
+    isHistoryActionRef.current = true
+    setDocument(previous)
+    isHistoryActionRef.current = false
+  }, [past, document, setDocument, historyLimit])
+
+  const redo = useCallback(() => {
+    if (future.length === 0) return
+    const next = future[0]
+    setFuture(prev => prev.slice(1))
+    setPast(prev => [...prev, document].slice(-historyLimit))
+    setSelection(null)
+    isHistoryActionRef.current = true
+    setDocument(next)
+    isHistoryActionRef.current = false
+  }, [future, document, setDocument, historyLimit])
 
   const baseActiveStyle = useMemo(
     () => getActiveStyle(document, selection?.start ?? 0, selection?.end ?? 0),
@@ -138,6 +182,11 @@ function RTE({
       setListType,
       activeAlign: align,
       setAlign,
+      undo,
+      redo,
+      canUndo,
+      canRedo,
+      maxLength,
     }),
     [
       document,
@@ -159,6 +208,11 @@ function RTE({
       activeListType,
       setListType,
       align,
+      undo,
+      redo,
+      canUndo,
+      canRedo,
+      maxLength,
     ],
   )
 

@@ -17,6 +17,14 @@ const RTE_FONT_OPTIONS = [
   { label: "Geist Mono", value: "var(--font-geist-mono), monospace" },
   { label: "Inter", value: "var(--font-inter), sans-serif" },
   { label: "Noto Sans", value: "var(--font-noto-sans), sans-serif" },
+  { label: "Nunito Sans", value: "var(--font-nunito-sans), sans-serif" },
+  { label: "Figtree", value: "var(--font-figtree), sans-serif" },
+  { label: "Roboto", value: "var(--font-roboto), sans-serif" },
+  { label: "Raleway", value: "var(--font-raleway), sans-serif" },
+  { label: "DM Sans", value: "var(--font-dm-sans), sans-serif" },
+  { label: "Public Sans", value: "var(--font-public-sans), sans-serif" },
+  { label: "Outfit", value: "var(--font-outfit), sans-serif" },
+  { label: "Oxanium", value: "var(--font-oxanium), sans-serif" },
 ]
 
 export type RTEFontSelectProps = Omit<
