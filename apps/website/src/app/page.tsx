@@ -7,9 +7,15 @@ import {
   RTEHeader,
   RTESeparator,
   RTEContent,
+  RTEFontSelect,
+  RTEFontSizeSelect,
+  RTEColorSelect,
+  RTEMarkerSelect,
   RTEFormatToggle,
   RTEListToggle,
   RTEAlignToggle,
+  RTEUndo,
+  RTERedo,
 } from "../../registry/rte"
 
 export default function Home() {
@@ -36,19 +42,30 @@ export default function Home() {
         </div>
         <div className="w-full text-left">
           <RTE
-            defaultValue={[
-              {
-                id: "demo",
-                text: "Try formatting this text right on the homepage.",
-                fontFamily: "inherit",
-                fontSize: "inherit",
-                color: "inherit",
-                markerColor: "transparent",
-                format: [],
-              },
-            ]}
+            defaultValue={{
+              runs: [
+                {
+                  id: "demo",
+                  text: "Try formatting this text right on the homepage.",
+                  fontFamily: "inherit",
+                  fontSize: "inherit",
+                  color: "inherit",
+                  markerColor: "transparent",
+                  format: [],
+                  align: "left",
+                },
+              ],
+            }}
           >
             <RTEHeader>
+              <RTEUndo />
+              <RTERedo />
+              <RTESeparator />
+              <RTEFontSelect />
+              <RTEFontSizeSelect />
+              <RTEColorSelect />
+              <RTEMarkerSelect />
+              <RTESeparator />
               <RTEFormatToggle />
               <RTESeparator />
               <RTEListToggle />

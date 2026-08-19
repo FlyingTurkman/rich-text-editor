@@ -1,3 +1,5 @@
+export type RTETextAlign = "left" | "center" | "right" | "justify"
+
 export type RTERun = {
   id: string
   text: string
@@ -6,13 +8,14 @@ export type RTERun = {
   color: string
   markerColor: string
   format: string[]
+  align: RTETextAlign
 }
 
-export type RTEDocument = RTERun[]
+export type RTEDocument = {
+  runs: RTERun[]
+}
 
 export type RTERunStyle = Pick<RTERun, "fontFamily" | "fontSize" | "color" | "markerColor" | "format">
-
-export type RTETextAlign = "left" | "center" | "right" | "justify"
 
 export type RTESelectionRange = {
   start: number
@@ -32,8 +35,9 @@ export function createEmptyDocument(
   fontSize = "inherit",
   color = "inherit",
   markerColor = "transparent",
+  align: RTETextAlign = "left",
 ): RTEDocument {
-  return [{ id, text: "", fontFamily, fontSize, color, markerColor, format: [] }]
+  return { runs: [{ id, text: "", fontFamily, fontSize, color, markerColor, format: [], align }] }
 }
 
 function mergeAdjacentRuns(runs: RTERun[]): RTERun[] {
@@ -49,6 +53,7 @@ function mergeAdjacentRuns(runs: RTERun[]): RTERun[] {
       previous.fontSize === run.fontSize &&
       previous.color === run.color &&
       previous.markerColor === run.markerColor &&
+      previous.align === run.align &&
       previous.format.length === run.format.length &&
       previous.format.every(mark => run.format.includes(mark))
 
@@ -62,13 +67,13 @@ function mergeAdjacentRuns(runs: RTERun[]): RTERun[] {
   return merged
 }
 
-function normalizeRuns(runs: RTERun[], fallback: RTERun): RTEDocument {
+function normalizeRuns(runs: RTERun[], fallback: RTERun): RTERun[] {
   const nonEmpty = runs.filter(run => run.text.length > 0)
   const base = nonEmpty.length > 0 ? nonEmpty : [{ ...fallback, id: createRunId(), text: "" }]
   return mergeAdjacentRuns(base)
 }
 
-function runAt(runs: RTEDocument, offset: number) {
+function runAt(runs: RTERun[], offset: number) {
   let cursor = 0
 
   for (const run of runs) {
@@ -84,12 +89,24 @@ function runAt(runs: RTEDocument, offset: number) {
   return last ? { run: last, start: cursor - last.text.length, end: cursor } : null
 }
 
+const FALLBACK_RUN: RTERun = {
+  id: "",
+  text: "",
+  fontFamily: "inherit",
+  fontSize: "inherit",
+  color: "inherit",
+  markerColor: "transparent",
+  format: [],
+  align: "left",
+}
+
 export function spliceText(
-  runs: RTEDocument,
+  document: RTEDocument,
   at: number,
   deleteCount: number,
   insertText: string,
 ): RTEDocument {
+  const runs = document.runs
   const result: RTERun[] = []
   const deleteEnd = at + deleteCount
   let cursor = 0
@@ -130,33 +147,27 @@ export function spliceText(
       color: last?.color ?? "inherit",
       markerColor: last?.markerColor ?? "transparent",
       format: last?.format ?? [],
+      align: last?.align ?? "left",
     })
   }
 
-  const fallback = runs[runs.length - 1] ?? {
-    id: "",
-    text: "",
-    fontFamily: "inherit",
-    fontSize: "inherit",
-    color: "inherit",
-    markerColor: "transparent",
-    format: [],
-  }
-  return normalizeRuns(result, fallback)
+  const fallback = runs[runs.length - 1] ?? FALLBACK_RUN
+  return { runs: normalizeRuns(result, fallback) }
 }
 
 export function applyStyleToRange(
-  runs: RTEDocument,
+  document: RTEDocument,
   rangeStart: number,
   rangeEnd: number,
   patch: Partial<RTERunStyle>,
 ): RTEDocument {
+  const runs = document.runs
   let start = rangeStart
   let end = rangeEnd
 
   if (start === end) {
     const target = runAt(runs, start)
-    if (!target) return runs
+    if (!target) return document
     start = target.start
     end = target.end
   }
@@ -186,19 +197,12 @@ export function applyStyleToRange(
     if (after) result.push({ ...run, id: createRunId(), text: after })
   }
 
-  const fallback = runs[0] ?? {
-    id: "",
-    text: "",
-    fontFamily: "inherit",
-    fontSize: "inherit",
-    color: "inherit",
-    markerColor: "transparent",
-    format: [],
-  }
-  return normalizeRuns(result, fallback)
+  const fallback = runs[0] ?? FALLBACK_RUN
+  return { runs: normalizeRuns(result, fallback) }
 }
 
-export function getActiveStyle(runs: RTEDocument, start: number, end: number) {
+export function getActiveStyle(document: RTEDocument, start: number, end: number) {
+  const runs = document.runs
   let touched: RTERun[] = []
 
   if (start === end) {
@@ -250,12 +254,12 @@ export type RTELineListType = "none" | "bullet" | "number"
 const BULLET_PREFIX = "• "
 const NUMBER_PATTERN = /^\d+\. /
 
-function documentText(runs: RTEDocument) {
-  return runs.map(run => run.text).join("")
+function documentText(document: RTEDocument) {
+  return document.runs.map(run => run.text).join("")
 }
 
-function getLineBounds(runs: RTEDocument, offset: number): RTESelectionRange {
-  const text = documentText(runs)
+function getLineBounds(document: RTEDocument, offset: number): RTESelectionRange {
+  const text = documentText(document)
   const start = text.lastIndexOf("\n", offset - 1) + 1
   const nextBreak = text.indexOf("\n", offset)
   const end = nextBreak === -1 ? text.length : nextBreak
@@ -273,8 +277,8 @@ function getLinePrefixInfo(lineText: string): { type: RTELineListType; length: n
   return { type: "none", length: 0 }
 }
 
-function countPrecedingNumberedLines(runs: RTEDocument, lineStart: number): number {
-  const text = documentText(runs)
+function countPrecedingNumberedLines(document: RTEDocument, lineStart: number): number {
+  const text = documentText(document)
   let count = 0
   let searchEnd = lineStart - 1
 
@@ -289,29 +293,29 @@ function countPrecedingNumberedLines(runs: RTEDocument, lineStart: number): numb
   return count
 }
 
-export function getLineListType(runs: RTEDocument, offset: number): RTELineListType {
-  const { start, end } = getLineBounds(runs, offset)
-  return getLinePrefixInfo(documentText(runs).slice(start, end)).type
+export function getLineListType(document: RTEDocument, offset: number): RTELineListType {
+  const { start, end } = getLineBounds(document, offset)
+  return getLinePrefixInfo(documentText(document).slice(start, end)).type
 }
 
 export function setLineListType(
-  runs: RTEDocument,
+  document: RTEDocument,
   offset: number,
   type: RTELineListType,
 ): { document: RTEDocument; offsetDelta: number } {
-  const bounds = getLineBounds(runs, offset)
-  const lineText = documentText(runs).slice(bounds.start, bounds.end)
+  const bounds = getLineBounds(document, offset)
+  const lineText = documentText(document).slice(bounds.start, bounds.end)
   const current = getLinePrefixInfo(lineText)
 
   const withoutPrefix =
-    current.type === "none" ? runs : spliceText(runs, bounds.start, current.length, "")
+    current.type === "none" ? document : spliceText(document, bounds.start, current.length, "")
 
   if (type === "none" || current.type === type) {
     return { document: withoutPrefix, offsetDelta: -current.length }
   }
 
   const newPrefix =
-    type === "bullet" ? BULLET_PREFIX : `${countPrecedingNumberedLines(runs, bounds.start) + 1}. `
+    type === "bullet" ? BULLET_PREFIX : `${countPrecedingNumberedLines(document, bounds.start) + 1}. `
 
   return {
     document: spliceText(withoutPrefix, bounds.start, 0, newPrefix),
@@ -320,23 +324,23 @@ export function setLineListType(
 }
 
 export function insertLineBreak(
-  runs: RTEDocument,
+  document: RTEDocument,
   start: number,
   end: number,
 ): { document: RTEDocument; caretOffset: number } {
-  const bounds = getLineBounds(runs, start)
-  const lineText = documentText(runs).slice(bounds.start, bounds.end)
+  const bounds = getLineBounds(document, start)
+  const lineText = documentText(document).slice(bounds.start, bounds.end)
   const current = getLinePrefixInfo(lineText)
   const isEmptyListLine = current.type !== "none" && lineText.length === current.length && start === end
 
   if (isEmptyListLine) {
     return {
-      document: spliceText(runs, bounds.start, current.length, ""),
+      document: spliceText(document, bounds.start, current.length, ""),
       caretOffset: bounds.start,
     }
   }
 
-  const withBreak = spliceText(runs, start, end - start, "\n")
+  const withBreak = spliceText(document, start, end - start, "\n")
 
   if (current.type === "none") {
     return { document: withBreak, caretOffset: start + 1 }
@@ -345,7 +349,7 @@ export function insertLineBreak(
   const nextPrefix =
     current.type === "bullet"
       ? BULLET_PREFIX
-      : `${countPrecedingNumberedLines(runs, bounds.start) + 2}. `
+      : `${countPrecedingNumberedLines(document, bounds.start) + 2}. `
 
   return {
     document: spliceText(withBreak, start + 1, 0, nextPrefix),
@@ -353,12 +357,109 @@ export function insertLineBreak(
   }
 }
 
-export function serializeToPlainText(runs: RTEDocument): string {
-  return documentText(runs)
+export function getLineAlign(document: RTEDocument, offset: number): RTETextAlign {
+  const bounds = getLineBounds(document, offset)
+  let cursor = 0
+
+  for (const run of document.runs) {
+    const runStart = cursor
+    const runEnd = cursor + run.text.length
+    cursor = runEnd
+
+    if (run.text === "\n") {
+      if (runStart === bounds.start && bounds.start === bounds.end) return run.align
+      continue
+    }
+
+    if (Math.max(runStart, bounds.start) < Math.min(runEnd, bounds.end)) {
+      return run.align
+    }
+  }
+
+  return "left"
 }
 
-export function serializeToJson(runs: RTEDocument): string {
-  return JSON.stringify(runs, null, 2)
+export function setLineAlign(
+  document: RTEDocument,
+  selectionStart: number,
+  selectionEnd: number,
+  align: RTETextAlign,
+): RTEDocument {
+  const from = getLineBounds(document, selectionStart).start
+  const to = getLineBounds(document, selectionEnd).end
+  const runs = document.runs
+
+  if (from === to) {
+    let cursor = 0
+    for (const run of runs) {
+      const runStart = cursor
+      cursor += run.text.length
+      if (runStart === from && run.text === "\n") {
+        return { runs: runs.map(candidate => (candidate === run ? { ...candidate, align } : candidate)) }
+      }
+    }
+    return document
+  }
+
+  const result: RTERun[] = []
+  let cursor = 0
+
+  for (const run of runs) {
+    const runStart = cursor
+    const runEnd = cursor + run.text.length
+    cursor = runEnd
+
+    const overlapStart = Math.max(runStart, from)
+    const overlapEnd = Math.min(runEnd, to)
+
+    if (overlapStart >= overlapEnd || run.text === "\n") {
+      result.push(run)
+      continue
+    }
+
+    const before = run.text.slice(0, overlapStart - runStart)
+    const middle = run.text.slice(overlapStart - runStart, overlapEnd - runStart)
+    const after = run.text.slice(overlapEnd - runStart)
+
+    if (before) result.push({ ...run, id: createRunId(), text: before })
+    result.push({ ...run, align, id: createRunId(), text: middle })
+    if (after) result.push({ ...run, id: createRunId(), text: after })
+  }
+
+  const fallback = runs[0] ?? FALLBACK_RUN
+  return { runs: normalizeRuns(result, fallback) }
+}
+
+export type RTELine = {
+  runs: RTERun[]
+  align: RTETextAlign
+  breakRunId: string | null
+}
+
+export function groupRunsIntoLines(runs: RTERun[]): RTELine[] {
+  const lines: RTELine[] = []
+  let current: RTERun[] = []
+
+  for (const run of runs) {
+    if (run.text === "\n") {
+      lines.push({ runs: current, align: current[0]?.align ?? run.align, breakRunId: run.id })
+      current = []
+    } else {
+      current.push(run)
+    }
+  }
+
+  lines.push({ runs: current, align: current[0]?.align ?? "left", breakRunId: null })
+
+  return lines
+}
+
+export function serializeToPlainText(document: RTEDocument): string {
+  return documentText(document)
+}
+
+export function serializeToJson(document: RTEDocument): string {
+  return JSON.stringify(document, null, 2)
 }
 
 function escapeHtml(text: string): string {
@@ -370,25 +471,28 @@ function escapeHtml(text: string): string {
     .replace(/'/g, "&#39;")
 }
 
-export function serializeToHtml(runs: RTEDocument): string {
-  return runs
-    .map(run => {
-      if (run.text === "\n") return "<br />"
+function runToHtml(run: RTERun): string {
+  let html = escapeHtml(run.text)
+  if (run.format.includes("bold")) html = `<strong>${html}</strong>`
+  if (run.format.includes("italic")) html = `<em>${html}</em>`
+  if (run.format.includes("underline")) html = `<u>${html}</u>`
+  if (run.format.includes("strikethrough")) html = `<s>${html}</s>`
 
-      let html = escapeHtml(run.text)
-      if (run.format.includes("bold")) html = `<strong>${html}</strong>`
-      if (run.format.includes("italic")) html = `<em>${html}</em>`
-      if (run.format.includes("underline")) html = `<u>${html}</u>`
-      if (run.format.includes("strikethrough")) html = `<s>${html}</s>`
+  const styles: string[] = []
+  if (run.fontFamily !== "inherit") styles.push(`font-family: ${run.fontFamily}`)
+  if (run.fontSize !== "inherit") styles.push(`font-size: ${run.fontSize}`)
+  if (run.color !== "inherit") styles.push(`color: ${run.color}`)
+  if (run.markerColor !== "transparent") styles.push(`background-color: ${run.markerColor}`)
+  if (run.format.includes("overline")) styles.push("text-decoration: overline")
 
-      const styles: string[] = []
-      if (run.fontFamily !== "inherit") styles.push(`font-family: ${run.fontFamily}`)
-      if (run.fontSize !== "inherit") styles.push(`font-size: ${run.fontSize}`)
-      if (run.color !== "inherit") styles.push(`color: ${run.color}`)
-      if (run.markerColor !== "transparent") styles.push(`background-color: ${run.markerColor}`)
-      if (run.format.includes("overline")) styles.push("text-decoration: overline")
+  return styles.length > 0 ? `<span style="${styles.join("; ")}">${html}</span>` : html
+}
 
-      return styles.length > 0 ? `<span style="${styles.join("; ")}">${html}</span>` : html
+export function serializeToHtml(document: RTEDocument): string {
+  return groupRunsIntoLines(document.runs)
+    .map(line => {
+      const inner = line.runs.map(runToHtml).join("")
+      return `<div style="text-align: ${line.align}">${inner || "<br />"}</div>`
     })
     .join("")
 }
@@ -419,38 +523,27 @@ function unitLength(node: Node): number {
 }
 
 function textOffsetOf(container: HTMLElement, node: Node, offset: number): number {
-  if (node.nodeType === Node.TEXT_NODE) {
-    if (isWithinCaretAnchor(node)) {
-      let total = 0
-      for (const child of Array.from(container.childNodes)) {
-        if (isCaretAnchor(child)) break
-        total += unitLength(child)
-      }
-      return total
-    }
+  let total: number
 
-    let total = 0
-    for (const child of Array.from(container.childNodes)) {
-      if ((child as Node) === node.parentNode || child.contains(node)) {
-        return total + offset
-      }
+  if (node.nodeType === Node.TEXT_NODE) {
+    total = isWithinCaretAnchor(node) ? 0 : offset
+  } else {
+    total = 0
+    for (const child of Array.from(node.childNodes).slice(0, offset)) {
       total += unitLength(child)
     }
-    return total
   }
 
-  const children = Array.from((node as Element).childNodes)
-  let total = 0
-
-  if (node !== container) {
-    for (const sibling of Array.from(container.childNodes)) {
-      if (sibling === node) break
+  let current: Node = node
+  while (current !== container) {
+    const parent: Node | null = current.parentNode
+    if (!parent) break
+    let sibling = current.previousSibling
+    while (sibling) {
       total += unitLength(sibling)
+      sibling = sibling.previousSibling
     }
-  }
-
-  for (const child of children.slice(0, offset)) {
-    total += unitLength(child)
+    current = parent
   }
 
   return total
@@ -470,35 +563,54 @@ export function getGlobalSelectionOffsets(container: HTMLElement): RTESelectionR
   return { start: Math.min(start, end), end: Math.max(start, end) }
 }
 
-function locate(container: HTMLElement, offset: number): { node: Node; offset: number } {
-  const children = Array.from(container.childNodes)
+function locateWithinLine(root: Node, offset: number): { node: Node; offset: number } {
+  const children = Array.from(root.childNodes)
   let consumed = 0
 
   for (let index = 0; index < children.length; index++) {
     const child = children[index]
-    const length = unitLength(child)
+
+    if (isCaretAnchor(child)) {
+      if (child.firstChild) return { node: child.firstChild, offset: 0 }
+      continue
+    }
 
     if (isBrElement(child)) {
-      if (offset <= consumed) return { node: container, offset: index }
-      if (offset <= consumed + 1) {
-        const next = children[index + 1]
-        if (next && isCaretAnchor(next) && next.firstChild) {
-          return { node: next.firstChild, offset: 0 }
-        }
-        return { node: container, offset: index + 1 }
-      }
+      if (offset <= consumed) return { node: root, offset: index }
       consumed += 1
       continue
     }
 
-    const textNode = child.firstChild as Text | null
-    if (textNode && offset <= consumed + length) {
-      return { node: textNode, offset: offset - consumed }
+    const length = unitLength(child)
+    const isLastChild = index === children.length - 1
+
+    if (offset < consumed + length || (isLastChild && offset <= consumed + length)) {
+      const textNode = child.firstChild as Text | null
+      if (textNode) return { node: textNode, offset: offset - consumed }
     }
     consumed += length
   }
 
-  return { node: container, offset: children.length }
+  return { node: root, offset: children.length }
+}
+
+function locate(container: HTMLElement, offset: number): { node: Node; offset: number } {
+  const lines = Array.from(container.childNodes)
+  let consumed = 0
+
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index]
+    const length = unitLength(line)
+    const isLastLine = index === lines.length - 1
+
+    if (offset < consumed + length || (isLastLine && offset <= consumed + length)) {
+      return locateWithinLine(line, offset - consumed)
+    }
+
+    consumed += length
+  }
+
+  return { node: container, offset: lines.length }
 }
 
 type CaretPositionDocument = Document & {
@@ -536,5 +648,4 @@ export function setGlobalSelectionOffsets(container: HTMLElement, start: number,
   range.setEnd(endPoint.node, endPoint.offset)
   selection.removeAllRanges()
   selection.addRange(range)
-
 }

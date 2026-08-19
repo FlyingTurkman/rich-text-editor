@@ -25,7 +25,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 export default function PlaygroundPage() {
-  const [document, setDocument] = useState<RTEDocument>([])
+  const [document, setDocument] = useState<RTEDocument>({ runs: [] })
 
   return (
     <div className="flex min-h-[calc(100svh-3.5rem)] flex-col items-center bg-zinc-50 px-6 py-12 dark:bg-black">

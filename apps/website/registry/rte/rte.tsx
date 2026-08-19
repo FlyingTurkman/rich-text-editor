@@ -7,7 +7,9 @@ import {
   applyStyleToRange,
   createEmptyDocument,
   getActiveStyle,
+  getLineAlign,
   getLineListType,
+  setLineAlign,
   setLineListType,
   type RTEDocument,
   type RTELineListType,
@@ -44,7 +46,6 @@ function RTE({
   const [selection, setSelection] = useState<RTESelectionRange | null>(null)
   const [pendingStyle, setPendingStyle] = useState<RTERunStyle | null>(null)
   const [pendingStyleAnchor, setPendingStyleAnchor] = useState<number | null>(null)
-  const [align, setAlign] = useState<RTETextAlign>("left")
   const [past, setPast] = useState<RTEDocument[]>([])
   const [future, setFuture] = useState<RTEDocument[]>([])
   const lastPushRef = useRef(0)
@@ -159,6 +160,19 @@ function RTE({
     [document, selection, setDocument, setSelection],
   )
 
+  const activeAlign = useMemo(
+    () => getLineAlign(document, selection?.start ?? 0),
+    [document, selection],
+  )
+
+  const setAlign = useCallback(
+    (align: RTETextAlign) => {
+      const range = selection ?? { start: 0, end: 0 }
+      setDocument(setLineAlign(document, range.start, range.end, align))
+    },
+    [document, selection, setDocument],
+  )
+
   const contextValue = useMemo(
     () => ({
       document,
@@ -180,7 +194,7 @@ function RTE({
       applyFormat,
       activeListType,
       setListType,
-      activeAlign: align,
+      activeAlign,
       setAlign,
       undo,
       redo,
@@ -207,7 +221,8 @@ function RTE({
       applyFormat,
       activeListType,
       setListType,
-      align,
+      activeAlign,
+      setAlign,
       undo,
       redo,
       canUndo,

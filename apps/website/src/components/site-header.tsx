@@ -9,7 +9,7 @@ function SiteHeader() {
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-14 w-full max-w-4xl items-center justify-between px-6">
         <Link href="/" className="font-semibold tracking-tight">
-          {siteConfig.name}
+          Rich Text Editor
         </Link>
         <nav className="flex items-center gap-1">
           {siteConfig.nav.map(item => (

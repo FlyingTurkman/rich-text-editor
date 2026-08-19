@@ -1,7 +1,26 @@
 {
   "name": "root",
   "private": true,
-  "description": "Headless, unstyled rich text editor for React.",
+  "description": "Headless, shadcn-native rich text editor for React. Built from scratch and distributed as copy-paste source via a shadcn registry.",
+  "homepage": "https://rte-shadcn.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FlyingTurkman/rich-text-editor.git"
+  },
+  "keywords": [
+    "react",
+    "nextjs",
+    "typescript",
+    "shadcn",
+    "shadcn-ui",
+    "rich-text-editor",
+    "wysiwyg",
+    "editor",
+    "contenteditable",
+    "tailwindcss",
+    "headless-ui",
+    "shadcn-registry"
+  ],
   "workspaces": [
     "packages/*",
     "apps/*"

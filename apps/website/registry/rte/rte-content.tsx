@@ -15,6 +15,7 @@ import {
   applyStyleToRange,
   getGlobalSelectionOffsets,
   getOffsetFromPoint,
+  groupRunsIntoLines,
   insertLineBreak,
   setGlobalSelectionOffsets,
   spliceText,
@@ -57,7 +58,6 @@ function RTEContent({ className, placeholder, style, ...props }: RTEContentProps
     pendingStyle,
     pendingStyleAnchor,
     setPendingStyleAnchor,
-    activeAlign,
     undo,
     redo,
     maxLength,
@@ -79,8 +79,8 @@ function RTEContent({ className, placeholder, style, ...props }: RTEContentProps
       if (nativeEvent.isComposing) return
 
       const offsets = getGlobalSelectionOffsets(container) ?? {
-        start: documentLength(doc),
-        end: documentLength(doc),
+        start: documentLength(doc.runs),
+        end: documentLength(doc.runs),
       }
 
       let next = doc
@@ -94,7 +94,7 @@ function RTEContent({ className, placeholder, style, ...props }: RTEContentProps
           let text = nativeEvent.data ?? ""
           const selectedLength = offsets.end - offsets.start
           if (maxLength !== undefined) {
-            const available = maxLength - (documentLength(doc) - selectedLength)
+            const available = maxLength - (documentLength(doc.runs) - selectedLength)
             if (available <= 0 && selectedLength === 0) return
             text = text.slice(0, Math.max(0, available))
           }
@@ -110,7 +110,7 @@ function RTEContent({ className, placeholder, style, ...props }: RTEContentProps
         case "insertLineBreak": {
           nativeEvent.preventDefault()
           const result = insertLineBreak(doc, offsets.start, offsets.end)
-          if (maxLength !== undefined && documentLength(result.document) > maxLength) return
+          if (maxLength !== undefined && documentLength(result.document.runs) > maxLength) return
           next = result.document
           caretOffset = result.caretOffset
           break
@@ -130,7 +130,7 @@ function RTEContent({ className, placeholder, style, ...props }: RTEContentProps
         case "deleteContentForward": {
           nativeEvent.preventDefault()
           if (offsets.start === offsets.end) {
-            const deleteEnd = Math.min(documentLength(doc), offsets.start + 1)
+            const deleteEnd = Math.min(documentLength(doc.runs), offsets.start + 1)
             next = spliceText(doc, offsets.start, deleteEnd - offsets.start, "")
           } else {
             next = spliceText(doc, offsets.start, offsets.end - offsets.start, "")
@@ -221,6 +221,9 @@ function RTEContent({ className, placeholder, style, ...props }: RTEContentProps
     setSelection(getGlobalSelectionOffsets(container))
   }
 
+  const lines = groupRunsIntoLines(doc.runs)
+  const endsWithNewline = doc.runs[doc.runs.length - 1]?.text === "\n"
+
   return (
     <div
       ref={ref}
@@ -233,28 +236,32 @@ function RTEContent({ className, placeholder, style, ...props }: RTEContentProps
       onKeyDown={handleKeyDown}
       onKeyUp={handleSelect}
       data-placeholder={placeholder}
-      style={{ textAlign: activeAlign, ...style }}
+      style={style}
       className={cn(
         "min-h-32 whitespace-pre-wrap rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)]",
         className,
       )}
       {...props}
     >
-      {doc.map(run => {
-        if (run.text === "\n") {
-          return <br key={run.id} data-run-id={run.id} />
-        }
+      {lines.map((line, index) => {
+        const isLastLine = index === lines.length - 1
+        const showCaretAnchor = isLastLine && endsWithNewline
+
         return (
-          run.text && (
-            <span key={run.id} data-run-id={run.id} style={runToStyle(run)}>
-              {run.text}
-            </span>
-          )
+          <div key={line.breakRunId ?? line.runs[0]?.id ?? "rte-last-line"} style={{ textAlign: line.align }}>
+            {line.runs.map(
+              run =>
+                run.text && (
+                  <span key={run.id} data-run-id={run.id} style={runToStyle(run)}>
+                    {run.text}
+                  </span>
+                ),
+            )}
+            {line.breakRunId && <br data-run-id={line.breakRunId} />}
+            {showCaretAnchor && <span data-rte-caret-anchor="true">{"​"}</span>}
+          </div>
         )
       })}
-      {doc[doc.length - 1]?.text === "\n" && (
-        <span data-rte-caret-anchor="true">{"​"}</span>
-      )}
     </div>
   )
 }

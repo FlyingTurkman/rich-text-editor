@@ -1,7 +1,7 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "name": "rte",
-  "homepage": "https://rich-text-editor.example.com",
+  "homepage": "https://rte-shadcn.vercel.app",
   "items": [
     {
       "name": "rte",
